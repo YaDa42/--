@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THECoins Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#121a2c;--panel2:#19243b;--gold:#ffd166;--cyan:#58e1e8;--muted:#9aa9c4;--green:#7df0ad}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:radial-gradient(circle at 15% 0%,#1d3155 0,transparent 35%),radial-gradient(circle at 90% 20%,#34204e 0,transparent 30%),var(--bg);color:#f5f7ff}
+.wrap{max-width:1050px;margin:auto;padding:28px 18px 50px}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}
+.logo{font-weight:950;font-size:clamp(25px,5vw,38px);letter-spacing:-1.5px}.logo span{color:var(--gold)}
+.pill{border:1px solid #34435f;background:#121b2c;padding:8px 12px;border-radius:999px;color:var(--green);font-size:12px;font-weight:800}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+.card{background:linear-gradient(145deg,#17223aee,#101727ee);border:1px solid #2b3b59;border-radius:22px;padding:22px;box-shadow:0 18px 55px #0005}
+.balance{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px}
+.eyebrow{color:var(--muted);font-size:12px;font-weight:800;letter-spacing:2px}
+.amount{font-size:clamp(34px,7vw,54px);font-weight:950;color:var(--gold);margin:9px 0}
+.small{color:var(--muted);font-size:13px}
+button{border:0;cursor:pointer;font:inherit;font-weight:850;color:#111827;background:linear-gradient(135deg,#ffe08a,#ffb938);border-radius:14px;padding:13px 18px;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.08);transform:translateY(-2px)}button:active{transform:scale(.97)}
+button.secondary{background:#263653;color:#eaf1ff;border:1px solid #3a5077}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#clickBtn{font-size:18px;padding:17px 30px;margin-top:12px;min-width:210px}
+.coin{font-size:54px;filter:drop-shadow(0 8px 18px #ffbd4470);margin:8px}
+.stats{display:flex;gap:10px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+.stat{background:#0c1424;border:1px solid #273754;border-radius:12px;padding:9px 13px;font-size:12px;color:var(--muted)}
+.stat b{color:#fff}
+.section{margin-top:22px}.section h2{font-size:19px;margin:0 0 12px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.game{background:linear-gradient(145deg,#17223a,#101727);border:1px solid #2b3b59;border-radius:18px;padding:18px;min-height:190px}
+.game .emoji{font-size:32px}.game h3{margin:8px 0 5px}.game p{font-size:13px;color:var(--muted);min-height:36px;margin:0 0 13px}
+.game button{width:100%;padding:11px}
+.progress{height:9px;background:#26334b;border-radius:20px;overflow:hidden;margin:12px 0}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .2s}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.shopitem{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0d1627;border:1px solid #293a59;border-radius:14px;padding:13px}
+.shopitem strong{display:block}.shopitem small{color:var(--muted)}
+.notice{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#eaf7ff;color:#101827;padding:11px 17px;border-radius:12px;font-weight:850;transition:.2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.games{grid-template-columns:1fr}.shop{grid-template-columns:1fr}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">THE<span>Coins</span> Arcade</div><div class="pill">● ЛОКАЛЬНАЯ ИГРА</div></header>
+<div class="hero">
+  <section class="card balance">
+    <div class="eyebrow">ТВОЙ БАЛАНС</div>
+    <div class="amount"><span id="balance">0</span> <span style="font-size:18px">THECoins</span></div>
+    <div class="coin">🪙</div>
+    <button id="clickBtn">🖱️ Получить +1</button>
+    <div class="stats">
+      <div class="stat">За клик: <b id="power">1</b></div>
+      <div class="stat">Всего кликов: <b id="clicks">0</b></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="eyebrow">ПРОГРЕСС</div>
+    <h2 style="margin:9px 0">Следующая цель</h2>
+    <div style="font-size:25px;font-weight:900" id="goalText">100 THECoins</div>
+    <div class="progress"><div id="progress"></div></div>
+    <p class="small" id="progressText">Заработай первые 100 монет!</p>
+    <hr style="border:0;border-top:1px solid #293a59;margin:20px 0">
+    <div class="eyebrow">ЕЖЕДНЕВНЫЙ БОНУС</div>
+    <h3 style="margin:8px 0">🎁 Награда за вход</h3>
+    <p class="small">Один бесплатный бонус в день. Просто забери свои монеты.</p>
+    <button class="secondary" id="dailyBtn">Забрать +25</button>
+  </section>
+</div>
+
+<section class="section">
+<h2>🕹️ Аркадные испытания</h2>
+<div class="games">
+  <article class="game"><div class="emoji">⚡</div><h3>Быстрый клик</h3><p>Нажимай кнопку и получай монеты за каждый клик. Никаких ставок.</p><button id="rapidBtn">Начать раунд · 10 секунд</button><div class="small" id="rapidStatus" style="margin-top:9px">Готов к старту</div></article>
+  <article class="game"><div class="emoji">🎯</div><h3>Точная цель</h3><p>Попади по движущейся цели, чтобы получить фиксированную награду.</p><button id="targetBtn">Поймать цель · +5</button><div class="small" id="targetStatus" style="margin-top:9px">Цель ждёт тебя</div></article>
+  <article class="game"><div class="emoji">🧠</div><h3>Мини-викторина</h3><p>Ответь на вопрос. За правильный ответ начисляется +10 THECoins.</p><button id="quizBtn">Ответить на вопрос</button><div class="small" id="quizStatus" style="margin-top:9px">Вопрос готов</div></article>
+</div>
+</section>
+
+<section class="section">
+<h2>🛠️ Улучшения кликера</h2>
+<div class="shop">
+  <div class="shopitem"><div><strong>Усиленный курсор</strong><small>+1 монета за клик · Цена: <span id="cost1">50</span></small></div><button id="buy1">Купить</button></div>
+  <div class="shopitem"><div><strong>Мега-кликер</strong><small>+5 монет за клик · Цена: <span id="cost2">250</span></small></div><button id="buy2">Купить</button></div>
+</div>
+</section>
+<p class="notice">THECoins Arcade · Все монеты виртуальные, не имеют денежной стоимости и не обмениваются на деньги. Прогресс сохраняется в этом браузере.</p>
+</div>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const defaults={balance:0,power:1,clicks:0,upgrade1:false,upgrade2:false,lastDaily:""};
+let data={...defaults};
+try{const saved=JSON.parse(localStorage.getItem("thecoins_arcade_v1")||"{}");data={...defaults,...saved}}catch{}
+function save(){localStorage.setItem("thecoins_arcade_v1",JSON.stringify(data));render()}
+function fmt(n){return Math.floor(n).toLocaleString("ru-RU")}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),1700)}
+function earn(n){data.balance+=n;save();toast("+"+fmt(n)+" THECoins")}
+function render(){
+ $("balance").textContent=fmt(data.balance);$("power").textContent=data.power;$("clicks").textContent=fmt(data.clicks);
+ $("buy1").disabled=data.upgrade1||data.balance<50;$("buy2").disabled=data.upgrade2||data.balance<250;
+ $("buy1").textContent=data.upgrade1?"Куплено":"Купить";$("buy2").textContent=data.upgrade2?"Куплено":"Купить";
+ const goals=[100,500,1000,2500,5000,10000],goal=goals.find(x=>data.balance<x)||20000,prev=goals[goals.indexOf(goal)-1]||0;
+ $("goalText").textContent=fmt(goal)+" THECoins";$("progress").style.width=Math.min(100,data.balance/goal*100)+"%";
+ $("progressText").textContent=fmt(data.balance)+" / "+fmt(goal)+" THECoins";
+ const today=new Date().toLocaleDateString("en-CA");$("dailyBtn").disabled=data.lastDaily===today;$("dailyBtn").textContent=data.lastDaily===today?"Уже получено":"Забрать +25";
+}
+$("clickBtn").onclick=()=>{data.balance+=data.power;data.clicks++;save()};
+$("dailyBtn").onclick=()=>{const today=new Date().toLocaleDateString("en-CA");if(data.lastDaily===today)return;data.lastDaily=today;earn(25)};
+$("buy1").onclick=()=>{if(!data.upgrade1&&data.balance>=50){data.balance-=50;data.power+=1;data.upgrade1=true;save();toast("Курсор улучшен!")}};
+$("buy2").onclick=()=>{if(!data.upgrade2&&data.balance>=250){data.balance-=250;data.power+=5;data.upgrade2=true;save();toast("Мега-кликер куплен!")}};
+let rapidActive=false;
+$("rapidBtn").onclick=()=>{
+ if(rapidActive)return;rapidActive=true;let left=10;$("rapidBtn").disabled=true;$("rapidStatus").textContent="Время: "+left+" сек.";
+ const timer=setInterval(()=>{left--;$("rapidStatus").textContent="Время: "+left+" сек.";if(left<=0){clearInterval(timer);rapidActive=false;$("rapidBtn").disabled=false;$("rapidStatus").textContent="Раунд завершён! Награда зависит от твоих кликов.";toast("Раунд окончен!")}},1000);
+};
+$("targetBtn").onclick=()=>{earn(5);$("targetStatus").textContent="Отличное попадание! +5 THECoins"};
+const questions=[["Сколько будет 7 × 8?",["54","56","64"],1],["Какая планета известна кольцами?",["Марс","Венера","Сатурн"],2],["Сколько сторон у шестиугольника?",["5","6","8"],1],["Какой язык работает в браузере?",["JavaScript","C++","Swift"],0]];
+let qIndex=0;
+$("quizBtn").onclick=()=>{
+ const q=questions[qIndex++%questions.length];const answer=prompt(q[0]+"\n\n"+q[1].map((v,i)=>(i+1)+". "+v).join("\n")+"\n\nВведи номер ответа:");
+ if(answer===null)return;
+ if(Number(answer)===q[2]+1){earn(10);$("quizStatus").textContent="Верно! +10 THECoins"}else{$("quizStatus").textContent="Не угадал. Попробуй следующий вопрос!"}
+};
+$("rapidBtn").addEventListener("click",()=>{});
+const originalEarn=earn;
+// During a rapid round, clicks earn the normal amount plus a small arcade bonus.
+$("clickBtn").addEventListener("click",()=>{if(rapidActive){data.balance+=1;save()}});
+render();
+</script>
+</body>
+</html>
