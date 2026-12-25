@@ -37,9 +37,23 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .shopitem{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0d1627;border:1px solid #293a59;border-radius:14px;padding:13px}
 .shopitem strong{display:block}.shopitem small{color:var(--muted)}
 .notice{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
-#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#eaf7ff;color:#101827;padding:11px 17px;border-radius:12px;font-weight:850;transition:.2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#eaf7ff;color:#101827;padding:11px 17px;border-radius:12px;font-weight:850;transition:.2s;pointer-events:none;z-index:99}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:720px){.hero{grid-template-columns:1fr}.games{grid-template-columns:1fr}.shop{grid-template-columns:1fr}header{align-items:flex-start}}
+
+/* ===== Азартные игры ===== */
+.gamble{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wheelWrap{position:relative;width:220px;height:220px;margin:18px auto 14px}
+#wheel{position:absolute;inset:0;border-radius:50%;border:6px solid #2b3b59;box-shadow:0 0 0 3px #0d1627,0 12px 30px #0007;will-change:transform}
+#wheelLabels{position:absolute;inset:0}
+.wheelLabel{position:absolute;transform:translate(-50%,-50%);font-weight:950;font-size:15px;color:#fff;text-shadow:0 2px 6px #000a;pointer-events:none}
+.pointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--gold);z-index:6;filter:drop-shadow(0 3px 6px #000a)}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe08a,#ffb938);border:3px solid #0d1627;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:5;pointer-events:none}
+.slot{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.reel{width:74px;height:74px;display:flex;align-items:center;justify-content:center;font-size:38px;background:#0c1424;border:2px solid #2b3b59;border-radius:14px;transition:border-color .2s,box-shadow .2s}
+.reel.stopped{border-color:var(--gold);box-shadow:0 0 18px #ffd16655}
+.paytable{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;justify-content:center}
+.paytable span{background:#0c1424;border:1px solid #273754;border-radius:8px;padding:4px 8px;font-size:11px;color:var(--muted)}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.games{grid-template-columns:1fr}.shop{grid-template-columns:1fr}.gamble{grid-template-columns:1fr}header{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -80,6 +94,39 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 </section>
 
 <section class="section">
+<h2>🎰 Азартные игры</h2>
+<div class="gamble">
+  <article class="card">
+    <div class="eyebrow">КОЛЕСО ФОРТУНЫ</div>
+    <p class="small" style="margin:8px 0 0">Ставка — <b style="color:#fff">10 THECoins</b>. Крути колесо и забирай приз.</p>
+    <div class="wheelWrap">
+      <div class="pointer"></div>
+      <div id="wheel"><div id="wheelLabels"></div></div>
+      <div class="hub">🪙</div>
+    </div>
+    <button id="wheelBtn" style="width:100%">Крутить · 10 THECoins</button>
+    <div class="small" id="wheelStatus" style="margin-top:10px;text-align:center">Колесо готово к вращению</div>
+  </article>
+
+  <article class="card">
+    <div class="eyebrow">ИГРОВОЙ АВТОМАТ</div>
+    <p class="small" style="margin:8px 0 0">Ставка — <b style="color:#fff">10 THECoins</b>. Три в ряд — крупный выигрыш.</p>
+    <div class="slot">
+      <div class="reel" id="reel1">🍒</div>
+      <div class="reel" id="reel2">🍋</div>
+      <div class="reel" id="reel3">🍇</div>
+    </div>
+    <button id="slotBtn" style="width:100%">Крутить · 10 THECoins</button>
+    <div class="small" id="slotStatus" style="margin-top:10px;text-align:center">Автомат готов к запуску</div>
+    <div class="paytable">
+      <span>🍒×3 — 50</span><span>🍋×3 — 80</span><span>🍇×3 — 120</span>
+      <span>🔔×3 — 200</span><span>💎×3 — 500</span><span>Любая пара — 8</span>
+    </div>
+  </article>
+</div>
+</section>
+
+<section class="section">
 <h2>🛠️ Улучшения кликера</h2>
 <div class="shop">
   <div class="shopitem"><div><strong>Усиленный курсор</strong><small>+1 монета за клик · Цена: <span id="cost1">50</span></small></div><button id="buy1">Купить</button></div>
@@ -94,40 +141,266 @@ const $=id=>document.getElementById(id);
 const defaults={balance:0,power:1,clicks:0,upgrade1:false,upgrade2:false,lastDaily:""};
 let data={...defaults};
 try{const saved=JSON.parse(localStorage.getItem("thecoins_arcade_v1")||"{}");data={...defaults,...saved}}catch{}
+
+/* ---------- Константы азартных игр ---------- */
+const WHEEL_COST=10;
+const SLOT_COST=10;
+
+const WHEEL=[
+  {label:"0",  prize:0,  color:"#1a2338"},
+  {label:"5",  prize:5,  color:"#24334f"},
+  {label:"0",  prize:0,  color:"#1a2338"},
+  {label:"10", prize:10, color:"#2c3f63"},
+  {label:"0",  prize:0,  color:"#1a2338"},
+  {label:"5",  prize:5,  color:"#24334f"},
+  {label:"0",  prize:0,  color:"#1a2338"},
+  {label:"50", prize:50, color:"#7a4a12"}
+];
+
+const SLOT_SYMBOLS=[
+  {s:"🍒", w:30, triple:50},
+  {s:"🍋", w:25, triple:80},
+  {s:"🍇", w:20, triple:120},
+  {s:"🔔", w:15, triple:200},
+  {s:"💎", w:10, triple:500}
+];
+const PAIR_PAYOUT=8;
+
+/* ---------- Состояние азартных игр ---------- */
+let wheelRot=0, wheelBusy=false, slotBusy=false;
+
+/* ---------- Сохранение / отрисовка ---------- */
 function save(){localStorage.setItem("thecoins_arcade_v1",JSON.stringify(data));render()}
 function fmt(n){return Math.floor(n).toLocaleString("ru-RU")}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove("show"),1700)}
-function earn(n){data.balance+=n;save();toast("+"+fmt(n)+" THECoins")}
-function render(){
- $("balance").textContent=fmt(data.balance);$("power").textContent=data.power;$("clicks").textContent=fmt(data.clicks);
- $("buy1").disabled=data.upgrade1||data.balance<50;$("buy2").disabled=data.upgrade2||data.balance<250;
- $("buy1").textContent=data.upgrade1?"Куплено":"Купить";$("buy2").textContent=data.upgrade2?"Куплено":"Купить";
- const goals=[100,500,1000,2500,5000,10000],goal=goals.find(x=>data.balance<x)||20000,prev=goals[goals.indexOf(goal)-1]||0;
- $("goalText").textContent=fmt(goal)+" THECoins";$("progress").style.width=Math.min(100,data.balance/goal*100)+"%";
- $("progressText").textContent=fmt(data.balance)+" / "+fmt(goal)+" THECoins";
- const today=new Date().toLocaleDateString("en-CA");$("dailyBtn").disabled=data.lastDaily===today;$("dailyBtn").textContent=data.lastDaily===today?"Уже получено":"Забрать +25";
+
+/* Начислить монеты */
+function earn(n,msg){data.balance+=n;save();toast(msg||("+"+fmt(n)+" THECoins"))}
+
+/* Списать монеты. Возвращает true, если хватило баланса */
+function spend(n){
+  if(data.balance<n){toast("Недостаточно THECoins");return false}
+  data.balance-=n;save();return true;
 }
+
+function render(){
+  $("balance").textContent=fmt(data.balance);
+  $("power").textContent=data.power;
+  $("clicks").textContent=fmt(data.clicks);
+
+  $("buy1").disabled=data.upgrade1||data.balance<50;
+  $("buy2").disabled=data.upgrade2||data.balance<250;
+  $("buy1").textContent=data.upgrade1?"Куплено":"Купить";
+  $("buy2").textContent=data.upgrade2?"Куплено":"Купить";
+
+  const goals=[100,500,1000,2500,5000,10000];
+  const goal=goals.find(x=>data.balance<x)||20000;
+  const prev=goals[goals.indexOf(goal)-1]||0;
+  $("goalText").textContent=fmt(goal)+" THECoins";
+  $("progress").style.width=Math.min(100,data.balance/goal*100)+"%";
+  $("progressText").textContent=fmt(data.balance)+" / "+fmt(goal)+" THECoins";
+
+  const today=new Date().toLocaleDateString("en-CA");
+  $("dailyBtn").disabled=data.lastDaily===today;
+  $("dailyBtn").textContent=data.lastDaily===today?"Уже получено":"Забрать +25";
+
+  /* Колесо и автомат */
+  $("wheelBtn").disabled=wheelBusy||data.balance<WHEEL_COST;
+  $("slotBtn").disabled=slotBusy||data.balance<SLOT_COST;
+  $("wheelBtn").textContent=wheelBusy?"Крутим...":"Крутить · "+WHEEL_COST+" THECoins";
+  $("slotBtn").textContent=slotBusy?"Крутим...":"Крутить · "+SLOT_COST+" THECoins";
+}
+
+/* ---------- Кликер ---------- */
 $("clickBtn").onclick=()=>{data.balance+=data.power;data.clicks++;save()};
-$("dailyBtn").onclick=()=>{const today=new Date().toLocaleDateString("en-CA");if(data.lastDaily===today)return;data.lastDaily=today;earn(25)};
+
+/* ---------- Ежедневный бонус ---------- */
+$("dailyBtn").onclick=()=>{
+  const today=new Date().toLocaleDateString("en-CA");
+  if(data.lastDaily===today)return;
+  data.lastDaily=today;
+  earn(25);
+};
+
+/* ---------- Улучшения ---------- */
 $("buy1").onclick=()=>{if(!data.upgrade1&&data.balance>=50){data.balance-=50;data.power+=1;data.upgrade1=true;save();toast("Курсор улучшен!")}};
 $("buy2").onclick=()=>{if(!data.upgrade2&&data.balance>=250){data.balance-=250;data.power+=5;data.upgrade2=true;save();toast("Мега-кликер куплен!")}};
+
+/* ---------- Быстрый клик ---------- */
 let rapidActive=false;
 $("rapidBtn").onclick=()=>{
- if(rapidActive)return;rapidActive=true;let left=10;$("rapidBtn").disabled=true;$("rapidStatus").textContent="Время: "+left+" сек.";
- const timer=setInterval(()=>{left--;$("rapidStatus").textContent="Время: "+left+" сек.";if(left<=0){clearInterval(timer);rapidActive=false;$("rapidBtn").disabled=false;$("rapidStatus").textContent="Раунд завершён! Награда зависит от твоих кликов.";toast("Раунд окончен!")}},1000);
+  if(rapidActive)return;
+  rapidActive=true;
+  let left=10;
+  $("rapidBtn").disabled=true;
+  $("rapidStatus").textContent="Время: "+left+" сек.";
+  const timer=setInterval(()=>{
+    left--;
+    $("rapidStatus").textContent="Время: "+left+" сек.";
+    if(left<=0){
+      clearInterval(timer);
+      rapidActive=false;
+      $("rapidBtn").disabled=false;
+      $("rapidStatus").textContent="Раунд завершён! Награда зависит от твоих кликов.";
+      toast("Раунд окончен!");
+    }
+  },1000);
 };
-$("targetBtn").onclick=()=>{earn(5);$("targetStatus").textContent="Отличное попадание! +5 THECoins"};
-const questions=[["Сколько будет 7 × 8?",["54","56","64"],1],["Какая планета известна кольцами?",["Марс","Венера","Сатурн"],2],["Сколько сторон у шестиугольника?",["5","6","8"],1],["Какой язык работает в браузере?",["JavaScript","C++","Swift"],0]];
+$("clickBtn").addEventListener("click",()=>{if(rapidActive){data.balance+=1;save()}});
+
+/* ---------- Точная цель ---------- */
+$("targetBtn").onclick=()=>{
+  earn(5);
+  $("targetStatus").textContent="Отличное попадание! +5 THECoins";
+};
+
+/* ---------- Викторина ---------- */
+const questions=[
+  ["Сколько будет 7 × 8?",["54","56","64"],1],
+  ["Какая планета известна кольцами?",["Марс","Венера","Сатурн"],2],
+  ["Сколько сторон у шестиугольника?",["5","6","8"],1],
+  ["Какой язык работает в браузере?",["JavaScript","C++","Swift"],0]
+];
 let qIndex=0;
 $("quizBtn").onclick=()=>{
- const q=questions[qIndex++%questions.length];const answer=prompt(q[0]+"\n\n"+q[1].map((v,i)=>(i+1)+". "+v).join("\n")+"\n\nВведи номер ответа:");
- if(answer===null)return;
- if(Number(answer)===q[2]+1){earn(10);$("quizStatus").textContent="Верно! +10 THECoins"}else{$("quizStatus").textContent="Не угадал. Попробуй следующий вопрос!"}
+  const q=questions[qIndex++%questions.length];
+  const answer=prompt(q[0]+"\n\n"+q[1].map((v,i)=>(i+1)+". "+v).join("\n")+"\n\nВведи номер ответа:");
+  if(answer===null)return;
+  if(Number(answer)===q[2]+1){earn(10);$("quizStatus").textContent="Верно! +10 THECoins"}
+  else{$("quizStatus").textContent="Не угадал. Попробуй следующий вопрос!"}
 };
-$("rapidBtn").addEventListener("click",()=>{});
-const originalEarn=earn;
-// During a rapid round, clicks earn the normal amount plus a small arcade bonus.
-$("clickBtn").addEventListener("click",()=>{if(rapidActive){data.balance+=1;save()}});
+
+/* =========================================================
+   КОЛЕСО ФОРТУНЫ
+   ========================================================= */
+function buildWheel(){
+  const w=$("wheel");
+  const n=WHEEL.length, seg=360/n;
+  const stops=WHEEL.map((s,i)=>`${s.color} ${i*seg}deg ${(i+1)*seg}deg`).join(", ");
+  w.style.background=`conic-gradient(${stops})`;
+
+  const labels=$("wheelLabels");
+  labels.innerHTML="";
+  WHEEL.forEach((s,i)=>{
+    const d=document.createElement("div");
+    d.className="wheelLabel";
+    d.textContent=s.label;
+    const ang=(i+0.5)*seg*Math.PI/180;
+    const r=78;
+    d.style.left=(110+Math.sin(ang)*r)+"px";
+    d.style.top=(110-Math.cos(ang)*r)+"px";
+    labels.appendChild(d);
+  });
+}
+
+$("wheelBtn").onclick=()=>{
+  if(wheelBusy)return;
+  if(!spend(WHEEL_COST))return;              // списание ставки
+  wheelBusy=true;
+  render();
+  $("wheelStatus").textContent="Крутим колесо...";
+
+  const n=WHEEL.length, seg=360/n;
+  const idx=Math.floor(Math.random()*n);
+  const jitter=(Math.random()-0.5)*seg*0.6;   // небольшой разброс внутри сектора
+
+  // Нужный угол поворота: центр сектора idx должен оказаться под указателем (сверху)
+  let next=-(idx+0.5)*seg+jitter;
+  while(next<wheelRot+5*360) next+=360;       // минимум 5 полных оборотов
+  wheelRot=next;
+
+  const w=$("wheel");
+  w.style.transition="transform 3.4s cubic-bezier(.17,.67,.16,1)";
+  void w.offsetWidth;                          // форсируем reflow
+  w.style.transform=`rotate(${wheelRot}deg)`;
+
+  setTimeout(()=>{
+    const prize=WHEEL[idx].prize;
+    wheelBusy=false;
+
+    if(prize>0){
+      earn(prize,"Колесо: +"+fmt(prize)+" THECoins");   // выплата
+      $("wheelStatus").textContent="Выигрыш: +"+fmt(prize)+" THECoins 🎉";
+    }else{
+      $("wheelStatus").textContent="Пусто. Ставка ушла в банк.";
+      render();
+    }
+
+    // Сбрасываем накопленный угол (визуально ничего не меняется)
+    const norm=((wheelRot%360)+360)%360;
+    w.style.transition="none";
+    w.style.transform=`rotate(${norm}deg)`;
+    void w.offsetWidth;
+    wheelRot=norm;
+  },3500);
+};
+
+/* =========================================================
+   ИГРОВОЙ АВТОМАТ
+   ========================================================= */
+function pickSymbol(){
+  let r=Math.random()*100;
+  for(const s of SLOT_SYMBOLS){r-=s.w;if(r<=0)return s}
+  return SLOT_SYMBOLS[0];
+}
+
+function finishSlot(result){
+  const [a,b,c]=result;
+  let payout=0, msg="";
+
+  if(a.s===b.s&&b.s===c.s){                 // три в ряд
+    payout=a.triple;
+    msg="ТРИ В РЯД! ";
+  }else if(a.s===b.s||b.s===c.s||a.s===c.s){ // любая пара
+    payout=PAIR_PAYOUT;
+    msg="Пара! ";
+  }
+
+  slotBusy=false;
+
+  if(payout>0){
+    earn(payout,msg+"+"+fmt(payout)+" THECoins");   // выплата
+    $("slotStatus").textContent=msg+"Выигрыш: +"+fmt(payout)+" THECoins";
+  }else{
+    $("slotStatus").textContent="Мимо. Ставка ушла в банк.";
+    render();
+  }
+}
+
+$("slotBtn").onclick=()=>{
+  if(slotBusy)return;
+  if(!spend(SLOT_COST))return;               // списание ставки
+  slotBusy=true;
+  render();
+  $("slotStatus").textContent="Барабаны крутятся...";
+
+  const result=[pickSymbol(),pickSymbol(),pickSymbol()];
+  const reels=[$("reel1"),$("reel2"),$("reel3")];
+  reels.forEach(r=>r.classList.remove("stopped"));
+
+  const stopped=[false,false,false];
+  const spinTimer=setInterval(()=>{
+    reels.forEach((r,i)=>{
+      if(!stopped[i]) r.textContent=SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)].s;
+    });
+  },55);
+
+  const delays=[800,1150,1500];
+  delays.forEach((d,i)=>{
+    setTimeout(()=>{
+      stopped[i]=true;
+      reels[i].textContent=result[i].s;
+      reels[i].classList.add("stopped");
+      if(i===2){
+        clearInterval(spinTimer);
+        finishSlot(result);
+      }
+    },d);
+  });
+};
+
+/* ---------- Старт ---------- */
+buildWheel();
 render();
 </script>
 </body>
